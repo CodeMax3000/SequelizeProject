@@ -1,0 +1,19 @@
+{
+  "name": "sequelizeproject",
+  "version": "1.0.0",
+  "description": "Compartmentalized Node.js Sequelize + SQLite book library assignment",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "server": "node src/serve.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1"
+  }
+}
