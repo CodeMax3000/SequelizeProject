@@ -1,13 +1,15 @@
-const path = require('path');
-
 /**
- * Returns the Sequelize SQLite database configuration.
+ * Returns the Sequelize PostgreSQL database configuration.
  * @returns {import('sequelize').Options}
  */
 function getDatabaseConfig() {
   return {
-    dialect: 'sqlite',
-    storage: path.resolve(__dirname, '../../library.sqlite'),
+    dialect: 'postgres',
+    host: process.env.PGHOST || '127.0.0.1',
+    port: Number(process.env.PGPORT) || 5432,
+    database: process.env.PGDATABASE || 'library',
+    username: process.env.PGUSER || 'postgres',
+    password: process.env.PGPASSWORD || undefined,
     logging: false,
   };
 }

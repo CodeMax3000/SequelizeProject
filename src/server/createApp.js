@@ -1,5 +1,5 @@
 const express = require('express');
-const registerRoutes = require('./routes/registerRoutes');
+const createGetBooksRoute = require('./routes/getBooksRoute');
 
 /**
  * Creates and configures the Express application.
@@ -10,7 +10,7 @@ function createApp(models) {
   const app = express();
   app.set('json spaces', 2);
   app.use(express.json());
-  registerRoutes(app, models);
+  app.get('/books', createGetBooksRoute(models));
   return app;
 }
 

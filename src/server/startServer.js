@@ -1,6 +1,5 @@
-const getServerConfig = require('../config/server');
 const runSetupTasks = require('../tasks/runSetupTasks');
-const seedLibrary = require('../library/seed/seedLibrary');
+const seedLibrary = require('../library/seedLibrary');
 const createApp = require('./createApp');
 
 /**
@@ -15,7 +14,10 @@ async function startServer() {
   }
 
   const app = createApp(models);
-  const { port } = getServerConfig();
+  const port =
+    process.env.PORT !== undefined && process.env.PORT !== ''
+      ? Number(process.env.PORT)
+      : 3000;
 
   const server = await new Promise((resolve) => {
     const listener = app.listen(port, () => {
