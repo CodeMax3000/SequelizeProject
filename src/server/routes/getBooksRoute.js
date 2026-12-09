@@ -1,4 +1,3 @@
-const listBooksWithAuthors = require('../../library/queries/listBooksWithAuthors');
 const renderBooksPage = require('../views/renderBooksPage');
 
 /**
@@ -7,10 +6,13 @@ const renderBooksPage = require('../views/renderBooksPage');
  * @param {{ Author: import('sequelize').ModelStatic<any>, Book: import('sequelize').ModelStatic<any> }} models
  * @returns {import('express').RequestHandler}
  */
-function createGetBooksRoute(models) {
+function createGetBooksRoute({ Book, Author }) {
   return async (req, res, next) => {
     try {
-      const books = await listBooksWithAuthors(models);
+      const books = await Book.findAll({
+        include: Author,
+        order: [['year', 'ASC']],
+      });
       const wantsHtml =
         req.query.format !== 'json' &&
         Boolean(req.headers.accept && req.headers.accept.includes('text/html'));

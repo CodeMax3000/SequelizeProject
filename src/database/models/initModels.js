@@ -1,6 +1,5 @@
 const defineAuthor = require('./defineAuthor');
 const defineBook = require('./defineBook');
-const associateModels = require('./associateModels');
 
 /**
  * Initializes and associates all database models.
@@ -10,7 +9,10 @@ const associateModels = require('./associateModels');
 function initModels(sequelize) {
   const Author = defineAuthor(sequelize);
   const Book = defineBook(sequelize);
-  associateModels({ Author, Book });
+
+  Author.hasMany(Book, { foreignKey: 'AuthorId' });
+  Book.belongsTo(Author, { foreignKey: 'AuthorId' });
+
   return { Author, Book };
 }
 

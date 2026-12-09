@@ -1,15 +1,6 @@
-const seedLibrary = require('../library/seed/seedLibrary');
-const listBooksWithAuthors = require('../library/queries/listBooksWithAuthors');
-const findBookById = require('../library/queries/findBookById');
-// CHANGE: Switched from markBookAsRead to setBookReadStatus so both read and
-// unread updates use one parameterized mutation helper.
-const setBookReadStatus = require('../library/mutations/setBookReadStatus');
-const findUnreadBooksAfterYear = require('../library/queries/findUnreadBooksAfterYear');
-const countAuthorBooks = require('../library/queries/countAuthorBooks');
-const deleteBookById = require('../library/mutations/deleteBookById');
-const rejectEmptyTitleBook = require('../library/mutations/rejectEmptyTitleBook');
+const { Op } = require('sequelize');
+const seedLibrary = require('../library/seedLibrary');
 const formatBookLine = require('../output/formatBookLine');
-const printBookList = require('../output/printBookList');
 
 /**
  * Runs assignment tasks 5–11 and bonus validation/transaction checks.
@@ -18,46 +9,65 @@ const printBookList = require('../output/printBookList');
  * @returns {Promise<void>}
  */
 async function runLibraryTasks(sequelize, models) {
+  const { Author, Book } = models;
+
   const { authors, books } = await seedLibrary(sequelize, models);
   console.log(`Seeded ${authors.length} authors and ${books.length} books.`);
 
-  const allBooks = await listBooksWithAuthors(models);
-  printBookList(allBooks);
+  const dune = books[0];
+  const projectHailMary = books[3];
 
-  const firstBook = await findBookById(models, 1);
-  console.log(`Fetched by id 1: ${formatBookLine(firstBook)}`);
+  const allBooks = await Book.findAll({
+    include: Author,
+    order: [['year', 'ASC']],
+  });
+  for (const book of allBooks) {
+    console.log(formatBookLine(book));
+  }
 
-  // CHANGE: Pass `true` explicitly as the 4th argument to mark book 1 as read.
-  await setBookReadStatus(sequelize, models.Book, 1, true);
-  const updatedBook = await findBookById(models, 1);
-  console.log(`Marked as read: ${formatBookLine(updatedBook)}`);
+  const firstBook = await Book.findByPk(dune.id, { include: Author });
+  console.log(`Fetched by id ${dune.id}: ${formatBookLine(firstBook)}`);
 
-  // CHANGE: changed id from `0` (nonexistent)
-  // to `1` while passing `false` to mark book 1 unread, and logged `updatedBook2`
-  // with "Marked as unread" instead of re-logging `updatedBook`.
-  await setBookReadStatus(sequelize, models.Book, 1, false);
-  const updatedBook2 = await findBookById(models, 1);
-  console.log(`Marked as unread: ${formatBookLine(updatedBook2)}`);
+  for (const [read, label] of [
+    [true, 'read'],
+    [false, 'unread'],
+  ]) {
+    await sequelize.transaction(async (transaction) => {
+      await Book.update({ read }, { where: { id: dune.id }, transaction });
+    });
+    const updatedBook = await Book.findByPk(dune.id, { include: Author });
+    console.log(`Marked as ${label}: ${formatBookLine(updatedBook)}`);
+  }
 
-  const unreadAfter2000 = await findUnreadBooksAfterYear(models.Book, 2000);
+  const unreadAfter2000 = await Book.findAll({
+    where: {
+      read: false,
+      year: { [Op.gt]: 2000 },
+    },
+    order: [['year', 'ASC']],
+  });
   console.log(
     'Unread after 2000:',
     unreadAfter2000.map((book) => book.title)
   );
 
   const [frankHerbert] = authors;
-  const bookCount = await countAuthorBooks(frankHerbert);
+  const bookCount = await frankHerbert.countBooks();
   console.log(`${frankHerbert.name} has ${bookCount} books`);
 
-  const targetBookId = 4;
-  await deleteBookById(models.Book, targetBookId);
-  console.log(`Deleted book ${targetBookId}`);
+  await Book.destroy({ where: { id: projectHailMary.id } });
+  console.log(`Deleted book ${projectHailMary.id}`);
 
-  const validation = await rejectEmptyTitleBook(models.Book, frankHerbert.id);
-  if (!validation.rejected) {
-    throw new Error(validation.message);
+  let validationRejected = false;
+  try {
+    await Book.create({ title: '', year: 2024, AuthorId: frankHerbert.id });
+  } catch (error) {
+    validationRejected = true;
+    console.log(`Validation rejected empty title: ${error.message}`);
   }
-  console.log(`Validation rejected empty title: ${validation.message}`);
+  if (!validationRejected) {
+    throw new Error('Unexpectedly accepted empty title');
+  }
 }
 
 module.exports = runLibraryTasks;
